@@ -118,7 +118,7 @@ namespace AppForSEII.API.Controllers
                 reservaParaCrear.MetodoPago,
                 cliente!);
 
-            foreach (var lineaParaCrear in reservaParaCrear.Lineas)
+            foreach (var lineaParaCrear in reservaParaCrear?.Lineas ?? [])
             {
                 // Búsqueda usando ImpresoraId de LineaReservaImpresoraDTO
                 Impresora3D? impresora = await _context.Impresoras3D
