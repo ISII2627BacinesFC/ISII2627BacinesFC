@@ -239,7 +239,7 @@ namespace AppForSEII.UT.EncargosImpresionController_test
                 new LineaEncargoImpresionDTO(nextLineaId, pieza.Nombre, material.Nombre, 2, 2.50m, 5.00m)
             };
 
-            var expectEncargoImpresionDTO = new EncargoImpresionDetalleDTO(nextEncargoId, "Rikcy", "Bobby", "Campus Universitario s/n, Albacete", "600123456", "Prueba de encargo exitoso", 5.00m, actualDTO.FechaEncargo, "TarjetaCredito", expectedLinea);
+            var expectEncargoImpresionDTO = new EncargoImpresionDetalleDTO(nextEncargoId, "Ricky", "Bobby", "Campus Universitario s/n, Albacete", "600123456", "Prueba de encargo exitoso", 5.00m, actualDTO.FechaEncargo, "TarjetaCredito", expectedLinea);
             Assert.Equal(expectEncargoImpresionDTO, actualDTO);
 
         }
