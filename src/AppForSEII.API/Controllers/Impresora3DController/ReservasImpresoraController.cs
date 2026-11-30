@@ -25,6 +25,7 @@ namespace AppForSEII.API.Controllers
         }
 
         // GET: Impresora3DController/ReservasImpresoraController/GetReservaImpresora3D/{id}
+        [HttpGet]
         [Route("{id}")]
         [ProducesResponseType(typeof(ReservaImpresoraDetalleDTO), (int)HttpStatusCode.OK)]
         [ProducesResponseType((int)HttpStatusCode.NotFound)]
