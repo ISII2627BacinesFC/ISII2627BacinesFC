@@ -25,22 +25,21 @@ namespace AppForSEII.API.DTOs.EncargoImpresionDTOs
 
         [Required(ErrorMessage = "El nombre del cliente es obligatorio.")]
         [StringLength(50)]
-        public string NombreCliente { get; set; } = string.Empty;
+        public string NombreCliente { get; set; }
 
         [Required(ErrorMessage = "Los apellidos del cliente son obligatorios.")]
         [StringLength(100)]
-        public string ApellidosCliente { get; set; } = string.Empty;
+        public string ApellidosCliente { get; set; }
 
         [Required(ErrorMessage = "La dirección de envío es obligatoria.")]
         [StringLength(200)]
-        public string DireccionEnvio { get; set; } = string.Empty;
-
+        public string DireccionEnvio { get; set; }
         [Required(ErrorMessage = "El número de teléfono es obligatorio.")]
         //Modiciacion Sprint2 Autoria: NADA
         public string NumeroTelefono { get; set; }
 
         [Required(ErrorMessage = "El método de pago es obligatorio.")]
-        public string MetodoPago { get; set; } = string.Empty;
+        public string MetodoPago { get; set; }
 
         public string? Descripcion { get; set; }
 

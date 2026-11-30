@@ -62,8 +62,6 @@ namespace AppForSEII.UT.EncargosImpresionController_test
                 new LineaEncargoImpresionDTO(nextLineaId, pieza.Nombre, material.Nombre, 2, 2.50m, 5.00m)
             };
 
-            var expectedEncargoImpresionDTO = new EncargoImpresionDetalleDTO(nextEncargoId, "Rikcy", "Bobby", "Campus Universitario s/n, Albacete", "600123456", "Prueba de encargo exitoso", 5.00m, DateTime.Now, "TarjetaCredito", expectedLineas);
-
             // Fase Act:
             var result = await controller.CreateEncargoImpresion(dto);
 
@@ -71,7 +69,7 @@ namespace AppForSEII.UT.EncargosImpresionController_test
             var createdResult = Assert.IsType<CreatedAtActionResult>(result.Result);
             var actualDTO = Assert.IsType<EncargoImpresionDetalleDTO>(createdResult.Value);
 
-            expectedEncargoImpresionDTO.FechaEncargo = actualDTO.FechaEncargo;
+            var expectedEncargoImpresionDTO = new EncargoImpresionDetalleDTO(nextEncargoId, "Rikcy", "Bobby", "Campus Universitario s/n, Albacete", "600123456", "Prueba de encargo exitoso", 5.00m, actualDTO.FechaEncargo, "TarjetaCredito", expectedLineas);
             Assert.Equal(expectedEncargoImpresionDTO, actualDTO);
         }
 
@@ -234,15 +232,14 @@ namespace AppForSEII.UT.EncargosImpresionController_test
                 new LineaEncargoImpresionDTO(nextLineaId, pieza.Nombre, material.Nombre, 2, 2.50m, 5.00m)
             };
 
-            var expectEncargoImpresionDTO = new EncargoImpresionDetalleDTO(nextEncargoId, "Rikcy", "Bobby", "Campus Universitario s/n, Albacete", "600123456", "Prueba de encargo exitoso", 5.00m, DateTime.Now, "TarjetaCredito", expectedLinea);
-
             // Act
             var result = await controller.CreateEncargoImpresion(dto);
 
             //Assert
             var createdResult = Assert.IsType<CreatedAtActionResult>(result.Result);
             var actualDTO = Assert.IsType<EncargoImpresionDetalleDTO>(createdResult.Value);
-            expectEncargoImpresionDTO.FechaEncargo = actualDTO.FechaEncargo;
+
+            var expectEncargoImpresionDTO = new EncargoImpresionDetalleDTO(nextEncargoId, "Rikcy", "Bobby", "Campus Universitario s/n, Albacete", "600123456", "Prueba de encargo exitoso", 5.00m, actualDTO.FechaEncargo, "TarjetaCredito", expectedLinea);
             Assert.Equal(expectEncargoImpresionDTO, actualDTO);
 
         }
