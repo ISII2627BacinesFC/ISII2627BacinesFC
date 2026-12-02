@@ -12,7 +12,6 @@ namespace AppForSEII.UT.Accesorios3DController_test
                 new Accesorio("Boquilla de latón 0.4mm", CategoriaAccesorio.Boquillas, "Ender 3, Prusa i3", 50, 5.99m),
                 new Accesorio("Base PEI magnética", CategoriaAccesorio.BasesDeImpresion, "Artillery Genius", 15, 25.50m),
                 new Accesorio("Alicates de corte", CategoriaAccesorio.Herramientas, "Universal", 20, 8.50m),
-                // sin stock: nunca debe aparecer en la lista (FA 2.1)
                 new Accesorio("Ventilador de capa 5015", CategoriaAccesorio.Repuestos, "Creality CR-10", 0, 14.99m),
             };
 
