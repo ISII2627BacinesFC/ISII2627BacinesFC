@@ -50,5 +50,22 @@ namespace AppForSEII.Web.EncargoImpresion
             NotifyStateChanged();
         }
 
+        public void ClearCarrito()
+        {
+            PiezasSeleccionadas.Clear();
+            Encargo.Lineas.Clear();
+            NotifyStateChanged();
+        }
+
+        public void EncargoProcessed()
+        {
+            Encargo = new EncargoImpresionCreateDTO()
+            {
+                Lineas = new List<LineaEncargoImpresionCreateDTO>()
+            };
+            PiezasSeleccionadas.Clear();
+            NotifyStateChanged();
+        }
+
     }
 }
