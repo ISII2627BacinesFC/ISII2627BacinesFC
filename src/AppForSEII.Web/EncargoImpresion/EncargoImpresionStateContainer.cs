@@ -8,5 +8,30 @@ namespace AppForSEII.Web.EncargoImpresion
         {
             Lineas = new List<LineaEncargoImpresionCreateDTO>()
         };
+
+        //Lista uxiliar para almacenar los dato de cada pieza del carrito: (parte del Select y post)
+        public IList<Pieza3DForEncargoDTO> PiezasSeleccionadas { get; private set; } = new List<Pieza3DForEncargoDTO>();
+
+        public double PrecioTotalAproximado => PiezasSeleccionadas.Sum(p => p.PrecioAproximado);
+
+        public event Action? OnChange;
+
+        private void NotifyStateChanged() => OnChange?.Invoke();
+
+        public void AddPiezaToEncargo(Pieza3DForEncargoDTO pieza)
+        {
+            if (!PiezasSeleccionadas.Any(p => p.Id == pieza.Id))
+            {
+                PiezasSeleccionadas.Add(pieza);
+                Encargo.Lineas.Add(new LineaEncargoImpresionCreateDTO
+                {
+                    PiezaId = pieza.Id,
+                    MaterialId = 1,
+                    Cantidad = 1
+                });
+                NotifyStateChanged();
+            }
+        }
+
     }
 }
