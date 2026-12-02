@@ -33,5 +33,22 @@ namespace AppForSEII.Web.EncargoImpresion
             }
         }
 
+        public void RemovePiezaFromEncargo(Pieza3DForEncargoDTO pieza)
+        {
+            var piezaEnLista = PiezasSeleccionadas.FirstOrDefault(p => p.Id == pieza.Id);
+            if (piezaEnLista != null)
+            {
+                PiezasSeleccionadas.Remove(piezaEnLista);
+            }
+
+            var linea = Encargo.Lineas.FirstOrDefault(l => l.PiezaId == pieza.Id);
+            if (linea != null)
+            {
+                Encargo.Lineas.Remove(linea);
+            }
+
+            NotifyStateChanged();
+        }
+
     }
 }
