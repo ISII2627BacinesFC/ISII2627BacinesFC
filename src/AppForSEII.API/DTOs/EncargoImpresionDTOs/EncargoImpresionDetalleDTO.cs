@@ -25,14 +25,14 @@ namespace AppForSEII.API.DTOs.EncargoImpresionDTOs
         }
 
         public int Id { get; set; }
-        public string NombreCliente { get; set; } = string.Empty;
-        public string ApellidosCliente { get; set; } = string.Empty;
-        public string DireccionEnvio { get; set; } = string.Empty;
-        public string NumeroTelefono { get; set; } = string.Empty;
+        public string NombreCliente { get; set; }
+        public string ApellidosCliente { get; set; }
+        public string DireccionEnvio { get; set; }
+        public string NumeroTelefono { get; set; }
         public string? Descripcion { get; set; }
         public decimal PrecioTotal { get; set; }
         public DateTime FechaEncargo { get; set; }
-        public string MetodoPago { get; set; } = string.Empty;
+        public string MetodoPago { get; set; }
         public IList<LineaEncargoImpresionDTO> Lineas { get; set; }
 
         public override bool Equals(object? obj)
