@@ -7,4 +7,172 @@
 @inject NavigationManager navigation
 @inject ILogger<SelectPiezas3DForEncargo> logger
 
-    
+<h3>Seleccionar Piezas 3D para Encargo de Impresión</h3>
+
+<div class="container-fluid">
+    @if (!string.IsNullOrEmpty(errors))
+    {
+        <div class="row alert alert-danger" role="alert" id="ErrorsShown">
+            <p>@errors</p>
+        </div>
+    }
+
+    <div class="row">
+        <!-- Columna izquierda: Filtros y Tabla de piezas -->
+        <div class="col-8">
+            <div class="row mb-3">
+                <div class="col">
+                    <div class="input-group">
+                        <span class="input-group-text" id="labelNombre">Nombre</span>
+                        <input type="text" id="inputNombre" @bind="piezaNombre" class="form-control" placeholder="Buscar por nombre..." />
+                    </div>
+                </div>
+                <div class="col">
+                    <div class="input-group">
+                        <span class="input-group-text" id="labelCategoria">Categoría</span>
+                        <select class="form-select" id="selectCategoria" @bind="piezaCategoriaSelected">
+                            <option value="">Todas</option>
+                            @foreach (var cat in Enum.GetValues<CategoriaPieza>())
+                            {
+                                <option value="@cat">@cat</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+                <div class="col-auto">
+                    <button type="button" class="btn btn-primary" @onclick="SearchPiezas" id="searchPiezas">
+                        Buscar piezas
+                    </button>
+                </div>
+            </div>
+
+            <div class="row">
+                @if (piezas == null)
+                {
+                    <p>Cargando piezas 3D...</p>
+                }
+                else if (!piezas.Any())
+                {
+                    <p id="noPiezasMessage">No se han encontrado piezas 3D con esos criterios.</p>
+                }
+                else
+                {
+                    <div class="mh-100 table-responsive">
+                        <table class="table table-condensed table-hover" id="TableOfPiezas3D">
+                            <thead>
+                                <tr>
+                                    <th>Nombre</th>
+                                    <th>Categoría</th>
+                                    <th>Peso (g)</th>
+                                    <th>Material por defecto</th>
+                                    <th>Precio aproximado (€)</th>
+                                    <th>Encargar</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var pieza in piezas)
+                                {
+                                    <tr id="PiezaData_@pieza.Id">
+                                        <td>@pieza.Nombre</td>
+                                        <td>@pieza.Categoria</td>
+                                        <td>@pieza.Peso</td>
+                                        <td>@pieza.MaterialPorDefecto</td>
+                                        <td>@pieza.PrecioAproximado.ToString("0.00") €</td>
+                                        <td>
+                                            <button class="btn btn-outline-secondary"
+                                                    id="piezaToAdd_@pieza.Id"
+                                                    @onclick="@(() => AddPieza(pieza))">
+                                                Añadir
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <!-- Columna derecha: Carrito de selección -->
+        <div class="col-4" hidden="@hideCart">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Carrito de Impresión</h5>
+                </div>
+                <div class="card-body">
+                    @foreach (var item in encargoState.PiezasSeleccionadas)
+                    {
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span>@item.Nombre (@item.PrecioAproximado.ToString("0.00") €)</span>
+                            <button type="button"
+                                    class="btn btn-sm btn-danger"
+                                    id="removePieza_@item.Id"
+                                    @onclick="@(() => RemovePieza(item))">
+                                Quitar
+                            </button>
+                        </div>
+                    }
+                    <hr />
+                    <p><strong>Total aproximado:</strong> @encargoState.PrecioTotalAproximado.ToString("0.00") €</p>
+                    <button type="button"
+                            class="btn btn-success w-100"
+                            id="encargarPiezasButton"
+                            @onclick="EncargarPiezas">
+                        Encargar piezas
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private ICollection<Pieza3DForEncargoDTO>? piezas;
+    private string? piezaNombre;
+    private string piezaCategoriaSelected = string.Empty;
+    private string errors = string.Empty;
+
+    private bool hideCart => !encargoState.PiezasSeleccionadas.Any();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await SearchPiezas();
+    }
+
+    private async Task SearchPiezas()
+    {
+        errors = string.Empty;
+        try
+        {
+            string? nombreFiltro = string.IsNullOrWhiteSpace(piezaNombre) ? null : piezaNombre;
+            CategoriaPieza? categoriaFiltro = Enum.TryParse<CategoriaPieza>(piezaCategoriaSelected, out var cat)
+                ? cat
+                : null;
+
+            piezas = await apiclient.GetPiezas3DForEncargoAsync(nombreFiltro, categoriaFiltro);
+        }
+        catch (ApiException ex)
+        {
+            logger.LogError($"{DateTime.Now} Error al obtener piezas 3D: {ex.Message}");
+            errors = "Error al conectar con el servidor para obtener las piezas 3D.";
+            piezas = new List<Pieza3DForEncargoDTO>();
+        }
+        StateHasChanged();
+    }
+
+    private void AddPieza(Pieza3DForEncargoDTO pieza)
+    {
+        encargoState.AddPiezaToEncargo(pieza);
+    }
+
+    private void RemovePieza(Pieza3DForEncargoDTO pieza)
+    {
+        encargoState.RemovePiezaFromEncargo(pieza);
+    }
+
+    private void EncargarPiezas()
+    {
+        navigation.NavigateTo("/encargo/createencargo");
+    }
+}
