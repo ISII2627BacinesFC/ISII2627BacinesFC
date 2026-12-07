@@ -1,4 +1,10 @@
+@page "/encargo/selectpiezas3d"
+@rendermode InteractiveServer
 @using AppForSEII.Web.API
 @using AppForSEII.Web.EncargoImpresion
 @inject IAppForSEIIAPIClient apiclient
 @inject EncargoImpresionStateContainer encargoState
+@inject NavigationManager navigation
+@inject ILogger<SelectPiezas3DForEncargo> logger
+
+    
