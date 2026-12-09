@@ -1,0 +1,181 @@
+@page "/comprarmodelos3d/seleccionarmodelos3d"
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inject IAppForSEIIAPIClient API
+@inject CompraModelo3DStateContainer compraState
+@inject NavigationManager Navigation
+
+<PageTitle>Seleccionar modelos 3D</PageTitle>
+
+<div class="container">
+    @* 1. Cabecera *@
+    <h3 class="mb-3">Seleccionar modelos 3D para comprar</h3>
+
+    @* 2. Filtros (FA 2.1) *@
+    <div class="row mb-3">
+        <div class="col-md-5">
+            <div class="form-floating">
+                <input type="text" class="form-control" id="filtroNombre" placeholder="Nombre" @bind="nombreFiltro" />
+                <label for="filtroNombre">Nombre</label>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="form-floating">
+                <select class="form-select" id="filtroCategoria" @bind="categoriaFiltro">
+                    <option value="">Todas</option>
+                    @foreach (var categoria in categorias)
+                    {
+                        <option value="@categoria">@categoria</option>
+                    }
+                </select>
+                <label for="filtroCategoria">Categoría</label>
+            </div>
+        </div>
+        <div class="col-md-3 d-flex align-items-center">
+            <button class="btn btn-primary w-100" id="buscarModelos3D" @onclick="BuscarModelos">Buscar</button>
+        </div>
+    </div>
+
+    <div class="row">
+        @* 3a. Resultados (paso 2 y FA 2.2) *@
+        <div class="col-md-8">
+            @if (errorMessage != null)
+            {
+                <div class="alert alert-danger" id="ErrorAPI">@errorMessage</div>
+            }
+
+            @if (modelos == null)
+            {
+                <p>Cargando...</p>
+            }
+            else if (!modelos.Any())
+            {
+                <div class="alert alert-warning" id="NoHayModelos3D">
+                    No hay modelos 3D disponibles para comprar.
+                </div>
+            }
+            else
+            {
+                <table class="table table-striped table-hover" id="TablaModelos3D">
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Categoría</th>
+                            <th>Licencia</th>
+                            <th>Formato</th>
+                            <th>Precio</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var modelo in modelos)
+                        {
+                            <tr>
+                                <td>@modelo.Nombre</td>
+                                <td>@modelo.Categoria</td>
+                                <td>@modelo.Licencia</td>
+                                <td>@MostrarFormato(modelo.Formato)</td>
+                                <td>@modelo.Precio.ToString("0.00") €</td>
+                                <td>
+                                    <button class="btn btn-outline-primary btn-sm" id="anadirModelo_@modelo.Id"
+                                            @onclick="() => AnadirModelo(modelo)">
+                                        Añadir
+                                    </button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+
+        @* 3b. Carrito (paso 3) *@
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Carrito</h5>
+                    @if (!compra.Lineas.Any())
+                    {
+                        <p id="CarritoVacio">El carrito está vacío.</p>
+                    }
+                    else
+                    {
+                        <ul class="list-group mb-3" id="CarritoModelos3D">
+                            @foreach (var linea in compra.Lineas.ToList())
+                            {
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <span>@linea.Nombre (@linea.PrecioUnidad.ToString("0.00") €)</span>
+                                    <button class="btn btn-outline-danger btn-sm" id="quitarModelo_@linea.ModeloId"
+                                            @onclick="() => QuitarModelo(linea)">
+                                        Quitar
+                                    </button>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    <p><strong>Precio total:</strong> <span id="PrecioTotal">@compra.PrecioTotal.ToString("0.00") €</span></p>
+
+                    @* 4. Acción (paso 4 y FA 5) *@
+                    <button class="btn btn-success w-100" id="comprarModelos3D"
+                            disabled="@(!compra.Lineas.Any())" @onclick="ComprarModelos">
+                        Comprar modelos 3D
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private ICollection<Modelo3DParaComprarDTO>? modelos;
+    private List<string> categorias = new List<string>();
+    private string? nombreFiltro;
+    private string categoriaFiltro = "";
+    private string? errorMessage;
+
+    private CompraModelo3DDetalleDTO compra => compraState.Compra;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await BuscarModelos();
+        if (modelos != null)
+            categorias = modelos.Select(m => m.Categoria).Distinct().OrderBy(c => c).ToList();
+    }
+
+    private async Task BuscarModelos()
+    {
+        try
+        {
+            errorMessage = null;
+            modelos = await API.GetModelos3DParaComprarAsync(
+                string.IsNullOrWhiteSpace(nombreFiltro) ? null : nombreFiltro,
+                string.IsNullOrEmpty(categoriaFiltro) ? null : categoriaFiltro);
+        }
+        catch (Exception)
+        {
+            errorMessage = "Error! No se han podido cargar los modelos 3D. Inténtalo más tarde.";
+            modelos = new List<Modelo3DParaComprarDTO>();
+        }
+    }
+
+    private void AnadirModelo(Modelo3DParaComprarDTO modelo)
+    {
+        compraState.AddModeloToCompra(modelo);
+    }
+
+    private void QuitarModelo(LineaCompraModeloDTO linea)
+    {
+        compraState.RemoveLineaFromCompra(linea);
+    }
+
+    private void ComprarModelos()
+    {
+        Navigation.NavigateTo("/comprarmodelos3d/comprarmodelos3d");
+    }
+
+    private string MostrarFormato(FormatoModelo3D formato)
+    {
+        return formato == FormatoModelo3D.TresMF ? "3MF" : formato.ToString();
+    }
+}
