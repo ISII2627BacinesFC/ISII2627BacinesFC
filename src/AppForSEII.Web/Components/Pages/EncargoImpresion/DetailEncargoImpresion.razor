@@ -1,0 +1,134 @@
+@page "/encargo/detailencargo"
+@rendermode InteractiveServer
+@using AppForSEII.Web.API
+@inject IAppForSEIIAPIClient apiclient
+@inject NavigationManager navigation
+@inject ILogger<DetailEncargoImpresion> logger
+
+<h3>Detalle del Encargo de Impresión 3D</h3>
+
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="alert alert-danger" role="alert" id="ErrorsShown">
+        @error
+    </div>
+}
+else if (encargo == null)
+{
+    <p><em>Cargando detalle del encargo...</em></p>
+}
+else
+{
+    <table class="table table-borderless table-sm" id="EncargoSummary">
+        <tbody>
+            <tr>
+                <th>Nombre y apellidos</th>
+                <td id="NombreApellidos">@encargo.NombreCliente @encargo.ApellidosCliente</td>
+            </tr>
+            <tr>
+                <th>Dirección de envío</th>
+                <td id="DireccionEnvio">@encargo.DireccionEnvio</td>
+            </tr>
+            <tr>
+                <th>Número de teléfono</th>
+                <td id="NumeroTelefono">@encargo.NumeroTelefono</td>
+            </tr>
+            <tr>
+                <th>Método de pago</th>
+                <td id="MetodoPago">@encargo.MetodoPago</td>
+            </tr>
+            <tr>
+                <th>Fecha del encargo</th>
+                <td id="FechaEncargo">@encargo.FechaEncargo.ToString("dd/MM/yyyy HH:mm")</td>
+            </tr>
+            @if (!string.IsNullOrWhiteSpace(encargo.Descripcion))
+            {
+                <tr>
+                    <th>Descripción</th>
+                    <td id="Descripcion">@encargo.Descripcion</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <h4>Piezas encargadas</h4>
+
+    <table class="table table-hover" id="EncargoPiezas">
+        <thead>
+            <tr>
+                <th scope="col">Pieza</th>
+                <th scope="col">Material</th>
+                <th scope="col">Cantidad</th>
+                <th scope="col">Precio unitario (€)</th>
+                <th scope="col">Subtotal (€)</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var linea in encargo.Lineas)
+            {
+                <tr id="LineaEncargo_@linea.Id">
+                    <td>@linea.PiezaNombre</td>
+                    <td>@linea.MaterialNombre</td>
+                    <td>@linea.Cantidad</td>
+                    <td>@linea.PrecioUnitario.ToString("0.00") €</td>
+                    <td>@linea.Subtotal.ToString("0.00") €</td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr>
+                <th scope="row" colspan="4" class="text-end">Precio Total</th>
+                <td id="PrecioTotal"><strong>@encargo.PrecioTotal.ToString("0.00") €</strong></td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <div class="mt-3">
+        <button class="btn btn-primary" id="NewEncargo" @onclick="GoToSelect">
+            Realizar otro encargo
+        </button>
+    </div>
+}
+
+@code {
+    [Parameter]
+    [SupplyParameterFromQuery]
+    public int EncargoID { get; set; }
+
+    private EncargoImpresionDetalleDTO? encargo;
+    private string error = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (EncargoID <= 0)
+        {
+            error = "Error: No se ha especificado un identificador de encargo válido.";
+            return;
+        }
+
+        try
+        {
+            encargo = await apiclient.GetEncargoImpresionAsync(EncargoID);
+        }
+        catch (ApiException ex) when (ex.StatusCode == 404)
+        {
+            logger.LogWarning($"{DateTime.Now} Encargo con ID {EncargoID} no encontrado.");
+            error = $"Error: No existe ningún encargo de impresión con ID {EncargoID}.";
+        }
+        catch (ApiException ex)
+        {
+            logger.LogError($"{DateTime.Now} Error al obtener detalle del encargo ({ex.StatusCode}): {ex.Message}");
+            error = "Error al cargar los detalles del encargo desde el servidor.";
+        }
+        catch (Exception ex)
+        {
+            logger.LogError($"{DateTime.Now} Error inesperado al obtener detalle: {ex.Message}");
+            error = "No se ha podido conectar con el servidor para obtener el encargo.";
+        }
+    }
+
+    private void GoToSelect()
+    {
+        navigation.NavigateTo("/encargo/selectpiezas3d");
+    }
+}
