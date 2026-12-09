@@ -25,7 +25,20 @@
             Compra realizada correctamente.
         </div>
 
-        @* AVISO_FA_7_4 *@
+                @* FA 7.4: aviso de licencias que expiran en el próximo mes *@
+        @foreach (var linea in compra.Lineas.Where(l => l.FechaExpiracionLicencia <= DateTimeOffset.Now.AddMonths(1)))
+        {
+            <div class="alert alert-warning" id="AvisoLicencia_@linea.ModeloId">
+                @if (linea.FechaExpiracionLicencia < DateTimeOffset.Now)
+                {
+                    <span>Atención: la licencia "@linea.Licencia" del modelo @linea.Nombre expiró el @linea.FechaExpiracionLicencia.ToString("dd/MM/yyyy").</span>
+                }
+                else
+                {
+                    <span>Atención: la licencia "@linea.Licencia" del modelo @linea.Nombre expira el @linea.FechaExpiracionLicencia.ToString("dd/MM/yyyy").</span>
+                }
+            </div>
+        }
 
         @* 2. Datos de la compra (paso 7) *@
         <div class="card mb-3">
