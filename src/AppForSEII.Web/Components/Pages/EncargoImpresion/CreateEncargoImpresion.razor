@@ -7,6 +7,9 @@
 @inject NavigationManager navigation
 @inject ILogger<CreateEncargoImpresion> logger
 
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+
 <h3>Crear Encargo de Impresión 3D</h3>
 
 <EditForm Model="encargo" OnValidSubmit="OpenDialog">
