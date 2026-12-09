@@ -6,14 +6,19 @@ namespace AppForSEII.Web.EncargoImpresion
     {
         public EncargoImpresionCreateDTO Encargo { get; private set; } = new EncargoImpresionCreateDTO()
         {
+            MetodoPago = MetodoPago.TarjetaCredito.ToString(),
             Lineas = new List<LineaEncargoImpresionCreateDTO>()
         };
 
         //Lista uxiliar para almacenar los dato de cada pieza del carrito: (parte del Select y post)
         public IList<Pieza3DForEncargoDTO> PiezasSeleccionadas { get; private set; } = new List<Pieza3DForEncargoDTO>();
 
-        public double PrecioTotalAproximado => PiezasSeleccionadas.Sum(p => p.PrecioAproximado);
-
+        public double PrecioTotalAproximado => PiezasSeleccionadas.Sum(p =>
+        {
+            var linea = Encargo.Lineas.FirstOrDefault(l => l.PiezaId == p.Id);
+            int cantidad = linea?.Cantidad ?? 1;
+            return p.PrecioAproximado * cantidad;
+        });
         public event Action? OnChange;
 
         private void NotifyStateChanged() => OnChange?.Invoke();
@@ -22,11 +27,18 @@ namespace AppForSEII.Web.EncargoImpresion
         {
             if (!PiezasSeleccionadas.Any(p => p.Id == pieza.Id))
             {
+                int materialIdPorDefecto = pieza.MaterialPorDefecto switch
+                {
+                    "PLA" => 1,
+                    "Resina Blanca" => 2,
+                    "PETG" => 3,
+                    _ => 1
+                };
                 PiezasSeleccionadas.Add(pieza);
                 Encargo.Lineas.Add(new LineaEncargoImpresionCreateDTO
                 {
                     PiezaId = pieza.Id,
-                    MaterialId = 1,
+                    MaterialId = materialIdPorDefecto,
                     Cantidad = 1
                 });
                 NotifyStateChanged();
@@ -46,7 +58,6 @@ namespace AppForSEII.Web.EncargoImpresion
             {
                 Encargo.Lineas.Remove(linea);
             }
-
             NotifyStateChanged();
         }
 
@@ -61,11 +72,11 @@ namespace AppForSEII.Web.EncargoImpresion
         {
             Encargo = new EncargoImpresionCreateDTO()
             {
+                MetodoPago = MetodoPago.TarjetaCredito.ToString(),
                 Lineas = new List<LineaEncargoImpresionCreateDTO>()
             };
             PiezasSeleccionadas.Clear();
             NotifyStateChanged();
         }
-
     }
 }
