@@ -1820,9 +1820,6 @@ namespace AppForSEII.Web.API
         [System.ComponentModel.DataAnnotations.StringLength(150)]
         public string DireccionFacturacion { get; set; }
 
-        [Newtonsoft.Json.JsonProperty("descripción", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
-        public string Descripción { get; set; }
-
         [Newtonsoft.Json.JsonProperty("fechaCompra", Required = Newtonsoft.Json.Required.DisallowNull, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
         public System.DateTimeOffset FechaCompra { get; set; }
 
