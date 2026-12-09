@@ -44,6 +44,24 @@ namespace AppForSEII.UIT.EncargarImpresion
 
         public bool CheckListaPiezas(List<string[]> expectedPiezas)
         {
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(15));
+            wait.IgnoreExceptionTypes(typeof(StaleElementReferenceException), typeof(NoSuchElementException));
+
+            try
+            {
+                wait.Until(d =>
+                {
+                    var rows = d.FindElement(_tablePiezas)
+                                .FindElement(By.TagName("tbody"))
+                                .FindElements(By.TagName("tr"));
+                    return rows.Count == expectedPiezas.Count;
+                });
+            }
+            catch (WebDriverTimeoutException)
+            {
+                // Si tras 15s no coincide el número de filas, dejamos que CheckBodyTable imprima el detalle del fallo
+            }
+
             return CheckBodyTable(expectedPiezas, _tablePiezas);
         }
 
