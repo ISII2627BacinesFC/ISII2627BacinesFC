@@ -28,6 +28,7 @@ namespace AppForSEII.UIT.EncargarImpresion
         private void Precondicion_IniciarSesionYAbrirSelectPiezas()
         {
             var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
+            wait.IgnoreExceptionTypes(typeof(StaleElementReferenceException), typeof(NoSuchElementException));
 
             _driver.Navigate().GoToUrl(_URI + "Account/Login");
             wait.Until(d => d.FindElements(By.Id("Input.Email")).Count > 0);
@@ -37,14 +38,21 @@ namespace AppForSEII.UIT.EncargarImpresion
 
             wait.Until(d => !d.Url.Contains("Account/Login", StringComparison.OrdinalIgnoreCase));
 
+            // Navegamos directamente o haciendo clic cuando el menú ya haya terminado de renderizar
             By enlaceMenu = By.Id("CreateEncargoNavLink");
-            wait.Until(d => d.FindElements(enlaceMenu).Count > 0);
-            var enlace = _driver.FindElement(enlaceMenu);
-            if (enlace.Displayed)
-                enlace.Click();
-            else
-                _driver.Navigate().GoToUrl(_URI + "encargo/selectpiezas3d");
+            wait.Until(d =>
+            {
+                var el = d.FindElement(enlaceMenu);
+                if (el.Displayed && el.Enabled)
+                {
+                    el.Click();
+                    return true;
+                }
+                d.Navigate().GoToUrl(_URI + "encargo/selectpiezas3d");
+                return true;
+            });
 
+            wait.Until(d => d.Url.Contains("encargo/selectpiezas3d", StringComparison.OrdinalIgnoreCase));
             _selectPO.EsperarPagina();
         }
 
