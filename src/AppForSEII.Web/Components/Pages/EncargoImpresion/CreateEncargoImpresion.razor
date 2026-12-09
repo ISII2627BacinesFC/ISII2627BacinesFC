@@ -1,0 +1,207 @@
+@page "/encargo/createencargo"
+@rendermode InteractiveServer
+@using AppForSEII.Web.API
+@using AppForSEII.Web.EncargoImpresion
+@inject IAppForSEIIAPIClient apiclient
+@inject EncargoImpresionStateContainer encargoState
+@inject NavigationManager navigation
+@inject ILogger<CreateEncargoImpresion> logger
+
+<h3>Crear Encargo de Impresión 3D</h3>
+
+<EditForm Model="encargo" OnValidSubmit="OpenDialog">
+    <DataAnnotationsValidator />
+    <ValidationSummary class="row alert alert-danger" id="ValidationSummary" />
+
+    @if (!string.IsNullOrEmpty(messageError))
+    {
+        <div class="row alert alert-danger" role="alert" id="ErrorsShown">
+            <p class="mb-0">@messageError</p>
+        </div>
+    }
+
+    <div class="row g-3 mb-3">
+        <div class="col-md-6">
+            <div class="form-floating">
+                <InputText @bind-Value="encargo.NombreCliente" class="form-control" id="NombreCliente" placeholder="Nombre" />
+                <label for="NombreCliente">Nombre *</label>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="form-floating">
+                <InputText @bind-Value="encargo.ApellidosCliente" class="form-control" id="ApellidosCliente" placeholder="Apellidos" />
+                <label for="ApellidosCliente">Apellidos *</label>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="form-floating">
+                <InputText @bind-Value="encargo.DireccionEnvio" class="form-control" id="DireccionEnvio" placeholder="Dirección de envío" />
+                <label for="DireccionEnvio">Dirección de envío *</label>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="form-floating">
+                <InputText @bind-Value="encargo.NumeroTelefono" class="form-control" id="NumeroTelefono" placeholder="Teléfono (9 dígitos)" />
+                <label for="NumeroTelefono">Número de teléfono (9 dígitos) *</label>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="form-floating">
+                <InputSelect @bind-Value="encargo.MetodoPago" class="form-select" id="MetodoPago">
+                    @foreach (var metodo in Enum.GetNames<MetodoPago>())
+                    {
+                        <option value="@metodo">@metodo</option>
+                    }
+                </InputSelect>
+                <label for="MetodoPago">Método de pago *</label>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="form-floating">
+                <InputText @bind-Value="encargo.Descripcion" class="form-control" id="Descripcion" placeholder="Descripción opcional" />
+                <label for="Descripcion">Descripción (opcional)</label>
+            </div>
+        </div>
+    </div>
+
+    <h4>Piezas seleccionadas</h4>
+    <p>
+        <strong>Precio total aproximado:</strong> <span id="TotalPrice">@encargoState.PrecioTotalAproximado.ToString("0.00")</span> €
+        <button type="button" class="btn btn-outline-primary ms-3" id="ModifyPiezas" @onclick="ModifyPiezas">
+            Modificar piezas
+        </button>
+    </p>
+
+    @if (!encargo.Lineas.Any())
+    {
+        <div class="alert alert-warning" id="EmptyCartWarning">
+            No has seleccionado ninguna pieza 3D. Pulsa en "Modificar piezas" para añadir al menos una.
+        </div>
+    }
+    else
+    {
+        <div class="mh-100 table-responsive mb-3">
+            <table class="table table-condensed table-hover" id="TableOfEncargoItems">
+                <thead>
+                    <tr>
+                        <th>Pieza</th>
+                        <th>Categoría</th>
+                        <th>Peso (g)</th>
+                        <th>Material</th>
+                        <th>Cantidad</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var linea in encargo.Lineas)
+                    {
+                        var pieza = encargoState.PiezasSeleccionadas.FirstOrDefault(p => p.Id == linea.PiezaId);
+                        <tr id="EncargoItem_@linea.PiezaId">
+                            <td>@(pieza?.Nombre ?? $"Pieza #{linea.PiezaId}")</td>
+                            <td>@(pieza?.Categoria.ToString() ?? "-")</td>
+                            <td>@(pieza?.Peso ?? 0)</td>
+                            <td>
+                                <select class="form-select" id="material_@linea.PiezaId" @bind="linea.MaterialId">
+                                    <option value="1">PLA (0,05 €/g)</option>
+                                    <option value="2">Resina Blanca (0,08 €/g)</option>
+                                    <option value="3">PETG (0,06 €/g)</option>
+                                </select>
+                            </td>
+                            <td>
+                                <InputNumber @bind-Value="linea.Cantidad" class="form-control" id="@($"cantidad_{linea.PiezaId}")" min="1" max="100" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <div class="mb-4">
+        <button class="btn btn-primary" type="submit" id="Submit" disabled="@(!encargo.Lineas.Any())">
+            Confirmar encargo
+        </button>
+    </div>
+</EditForm>
+
+@if (dialogIsOpen)
+{
+    <div class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);" id="DialogModal">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Confirmar encargo de impresión</h5>
+                    <button type="button" class="btn-close" @onclick="CloseDialog"></button>
+                </div>
+                <div class="modal-body">
+                    <p>¿Deseas confirmar y enviar este encargo de impresión 3D?</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="DialogCancel" @onclick="CloseDialog">
+                        Cancelar
+                    </button>
+                    <button type="button" class="btn btn-primary" id="DialogOK" @onclick="OnDialogConfirm">
+                        Guardar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private EncargoImpresionCreateDTO encargo => encargoState.Encargo;
+    private string messageError = string.Empty;
+    private bool dialogIsOpen = false;
+
+    private void OpenDialog()
+    {
+        messageError = string.Empty;
+        dialogIsOpen = true;
+    }
+
+    private void CloseDialog()
+    {
+        dialogIsOpen = false;
+    }
+
+    private void ModifyPiezas()
+    {
+        navigation.NavigateTo("/encargo/selectpiezas3d");
+    }
+
+    private async Task OnDialogConfirm()
+    {
+        dialogIsOpen = false;
+        messageError = string.Empty;
+
+        if (!encargo.Lineas.Any())
+        {
+            messageError = "Debes seleccionar al menos una pieza 3D para realizar el encargo.";
+            return;
+        }
+
+        try
+        {
+            var encargoCreado = await apiclient.CreateEncargoImpresionAsync(encargo);
+            encargoState.EncargoProcessed();
+            navigation.NavigateTo($"/encargo/detailencargo?EncargoID={encargoCreado.Id}");
+        }
+        catch (ApiException<string> ex)
+        {
+            logger.LogError($"{DateTime.Now} Error al crear encargo ({ex.StatusCode}): {ex.Result}");
+            messageError = ex.Result;
+        }
+        catch (ApiException ex)
+        {
+            logger.LogError($"{DateTime.Now} Error al crear encargo ({ex.StatusCode}): {ex.Response}");
+            messageError = !string.IsNullOrWhiteSpace(ex.Response)
+                ? ex.Response.Trim('"')
+                : "Error al procesar el encargo de impresión. Revisa los datos introducidos.";
+        }
+        catch (Exception ex)
+        {
+            logger.LogError($"{DateTime.Now} Error inesperado al crear encargo: {ex.Message}");
+            messageError = "No se ha podido conectar con el servidor para crear el encargo.";
+        }
+    }
+}
