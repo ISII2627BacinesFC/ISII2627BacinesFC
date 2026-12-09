@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using AppForSEII.API.Data;
 using AppForSEII.API.DTOs.EncargoImpresionDTOs;
+using System.Net;
 
 namespace AppForSEII.API.Controllers.EncargarImpresionPiezas3D_Controller
 {
@@ -23,6 +24,8 @@ namespace AppForSEII.API.Controllers.EncargarImpresionPiezas3D_Controller
 
         //GET encargo impresion
         [HttpGet("{id}")]
+        [ProducesResponseType(typeof(EncargoImpresionDetalleDTO), (int)HttpStatusCode.OK)]
+        [ProducesResponseType((int)HttpStatusCode.NotFound)]
         public async Task<ActionResult<EncargoImpresionDetalleDTO>> GetEncargoImpresion(int id)
         {
             _logger.LogInformation($"Consultando detalle del encargo de impresion con ID: {id}");
@@ -63,6 +66,9 @@ namespace AppForSEII.API.Controllers.EncargarImpresionPiezas3D_Controller
 
         //Mi post:
         [HttpPost]
+        [ProducesResponseType(typeof(EncargoImpresionDetalleDTO), (int)HttpStatusCode.Created)]
+        [ProducesResponseType(typeof(string), (int)HttpStatusCode.BadRequest)]
+        [ProducesResponseType(typeof(string), (int)HttpStatusCode.NotFound)]
         public async Task<ActionResult<EncargoImpresionDetalleDTO>> CreateEncargoImpresion(EncargoImpresionCreateDTO dto)
         {
             _logger.LogInformation("Creando un nuevo encargo de impresión para {Nombre} {Apellidos}", dto.NombreCliente, dto.ApellidosCliente);
@@ -82,7 +88,7 @@ namespace AppForSEII.API.Controllers.EncargarImpresionPiezas3D_Controller
                 return BadRequest("No existe ningún cliente registrado para asociar al encargo.");
             }
             // Prueba autoria Sprint2
-            if (dto.NumeroTelefono.Length != 9)
+            if (dto.NumeroTelefono?.Length != 9)
             {
                 return BadRequest("¡Error! El teléfono debe tener 9 dígitos.");
             }
