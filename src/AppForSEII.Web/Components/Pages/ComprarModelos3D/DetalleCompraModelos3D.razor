@@ -1,0 +1,148 @@
+@page "/comprarmodelos3d/detallecompramodelos3d"
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inject IAppForSEIIAPIClient API
+@inject NavigationManager Navigation
+
+<PageTitle>Detalle de la compra de modelos 3D</PageTitle>
+
+<div class="container">
+    @* 1. Cabecera *@
+    <h3 class="mb-3">Detalle de la compra de modelos 3D</h3>
+
+    @if (errorMessage != null)
+    {
+        <div class="alert alert-danger" id="ErrorCompra">@errorMessage</div>
+    }
+    else if (compra == null)
+    {
+        <p>Cargando...</p>
+    }
+    else
+    {
+        <div class="alert alert-success" id="CompraRealizada">
+            Compra realizada correctamente.
+        </div>
+
+                @* FA 7.4: aviso de licencias que expiran en el próximo mes *@
+        @foreach (var linea in compra.Lineas.Where(l => l.FechaExpiracionLicencia <= DateTimeOffset.Now.AddMonths(1)))
+        {
+            <div class="alert alert-warning" id="AvisoLicencia_@linea.ModeloId">
+                @if (linea.FechaExpiracionLicencia < DateTimeOffset.Now)
+                {
+                    <span>Atención: la licencia "@linea.Licencia" del modelo @linea.Nombre expiró el @linea.FechaExpiracionLicencia.ToString("dd/MM/yyyy").</span>
+                }
+                else
+                {
+                    <span>Atención: la licencia "@linea.Licencia" del modelo @linea.Nombre expira el @linea.FechaExpiracionLicencia.ToString("dd/MM/yyyy").</span>
+                }
+            </div>
+        }
+
+        @* 2. Datos de la compra (paso 7) *@
+        <div class="card mb-3">
+            <div class="card-body">
+                <h5 class="card-title">Datos de la compra</h5>
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Cliente</dt>
+                    <dd class="col-sm-8" id="NombreApellidos">@compra.NombreCliente @compra.ApellidosCliente</dd>
+
+                    <dt class="col-sm-4">Correo electrónico</dt>
+                    <dd class="col-sm-8" id="CorreoElectronico">@compra.CorreoElectronico</dd>
+
+                    <dt class="col-sm-4">Dirección de facturación</dt>
+                    <dd class="col-sm-8" id="DireccionFacturacion">@compra.DireccionFacturacion</dd>
+
+                    <dt class="col-sm-4">Fecha de compra</dt>
+                    <dd class="col-sm-8" id="FechaCompra">@compra.FechaCompra.ToString("dd/MM/yyyy HH:mm")</dd>
+
+                    <dt class="col-sm-4">Método de pago</dt>
+                    <dd class="col-sm-8" id="MetodoPago">@MostrarMetodoPago(compra.MetodoPago)</dd>
+
+                    <dt class="col-sm-4">Descripción</dt>
+                    <dd class="col-sm-8" id="Descripcion">@(string.IsNullOrWhiteSpace(compra.Descripcion) ? "-" : compra.Descripcion)</dd>
+
+                    <dt class="col-sm-4">Precio total</dt>
+                    <dd class="col-sm-8" id="PrecioTotal"><strong>@compra.PrecioTotal.ToString("0.00") €</strong></dd>
+                </dl>
+            </div>
+        </div>
+
+        @* 3. Modelos comprados (paso 7) *@
+        <h5>Modelos 3D comprados</h5>
+        <table class="table table-striped" id="TablaModelosComprados">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Categoría</th>
+                    <th>Formato</th>
+                    <th>Licencia</th>
+                    <th>Expira</th>
+                    <th>Licencias</th>
+                    <th>Precio</th>
+                    <th>Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var linea in compra.Lineas)
+                {
+                    <tr>
+                        <td>@linea.Nombre</td>
+                        <td>@linea.Categoria</td>
+                        <td>@MostrarFormato(linea.Formato)</td>
+                        <td>@linea.Licencia</td>
+                        <td>@linea.FechaExpiracionLicencia.ToString("dd/MM/yyyy")</td>
+                        <td>@linea.CantidadLicencias</td>
+                        <td>@linea.PrecioUnidad.ToString("0.00") €</td>
+                        <td>@linea.Subtotal.ToString("0.00") €</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        @* 4. Acción *@
+        <button class="btn btn-primary" id="volverSeleccion" @onclick="VolverASeleccion">
+            Volver a comprar modelos 3D
+        </button>
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery]
+    public int CompraId { get; set; }
+
+    private CompraModelo3DDetalleDTO? compra;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            compra = await API.GetCompraModelo3DAsync(CompraId);
+        }
+        catch (ApiException ex) when (ex.StatusCode == 404)
+        {
+            errorMessage = $"Error! No existe ninguna compra de modelos 3D con id {CompraId}.";
+        }
+        catch (Exception)
+        {
+            errorMessage = "Error! No se ha podido cargar la compra. Inténtalo más tarde.";
+        }
+    }
+
+    private void VolverASeleccion()
+    {
+        Navigation.NavigateTo("/comprarmodelos3d/seleccionarmodelos3d");
+    }
+
+    private string MostrarFormato(FormatoModelo3D formato)
+    {
+        return formato == FormatoModelo3D.TresMF ? "3MF" : formato.ToString();
+    }
+
+    private string MostrarMetodoPago(MetodoPago metodoPago)
+    {
+        return metodoPago == MetodoPago.TarjetaCredito ? "Tarjeta de crédito" : metodoPago.ToString();
+    }
+}
