@@ -592,8 +592,8 @@ namespace AppForSEII.API.Migrations
 
                     b.Property<string>("ApellidosCliente")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("ClienteId")
                         .IsRequired()
