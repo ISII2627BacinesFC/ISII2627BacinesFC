@@ -326,7 +326,7 @@ namespace AppForSEII.API.Migrations
                         .Annotation("SqlServer:Identity", "1, 1"),
                     FechaReserva = table.Column<DateTime>(type: "datetime2", nullable: false),
                     NombreCliente = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    ApellidosCliente = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    ApellidosCliente = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
                     DireccionFacturacion = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: false),
                     PrecioTotal = table.Column<decimal>(type: "decimal(7,2)", precision: 7, scale: 2, nullable: false),
                     MetodoPago = table.Column<int>(type: "int", nullable: false),

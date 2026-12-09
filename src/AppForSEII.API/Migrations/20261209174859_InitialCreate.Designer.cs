@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace AppForSEII.API.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261104165940_InitialCreate")]
+    [Migration("20261209174859_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -595,8 +595,8 @@ namespace AppForSEII.API.Migrations
 
                     b.Property<string>("ApellidosCliente")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("ClienteId")
                         .IsRequired()
