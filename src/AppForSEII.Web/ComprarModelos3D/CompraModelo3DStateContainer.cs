@@ -4,10 +4,20 @@ namespace AppForSEII.Web
 {
     public class CompraModelo3DStateContainer
     {
-        public CompraModelo3DDetalleDTO Compra { get; private set; } = new CompraModelo3DDetalleDTO()
+        public CompraModelo3DDetalleDTO Compra { get; private set; } = NuevaCompra();
+
+        private static CompraModelo3DDetalleDTO NuevaCompra()
         {
-            Lineas = new List<LineaCompraModeloDTO>()
-        };
+            return new CompraModelo3DDetalleDTO()
+            {
+                NombreCliente = string.Empty,
+                ApellidosCliente = string.Empty,
+                CorreoElectronico = string.Empty,
+                DireccionFacturacion = string.Empty,
+                MetodoPago = MetodoPago.TarjetaCredito,
+                Lineas = new List<LineaCompraModeloDTO>()
+            };
+        }
 
         public void AddModeloToCompra(Modelo3DParaComprarDTO modelo)
         {
@@ -43,10 +53,7 @@ namespace AppForSEII.Web
 
         public void ClearCompra()
         {
-            Compra = new CompraModelo3DDetalleDTO()
-            {
-                Lineas = new List<LineaCompraModeloDTO>()
-            };
+            Compra = NuevaCompra();
         }
     }
 }

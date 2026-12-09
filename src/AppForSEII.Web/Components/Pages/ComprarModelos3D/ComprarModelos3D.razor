@@ -1,0 +1,209 @@
+@page "/comprarmodelos3d/comprarmodelos3d"
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@attribute [Authorize]
+@inject IAppForSEIIAPIClient API
+@inject CompraModelo3DStateContainer compraState
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+<PageTitle>Comprar modelos 3D</PageTitle>
+
+<div class="container">
+    @* 1. Cabecera *@
+    <h3 class="mb-3">Comprar modelos 3D</h3>
+
+    @if (!compra.Lineas.Any())
+    {
+        <div class="alert alert-warning" id="CarritoVacio">
+            No has seleccionado ningún modelo 3D.
+        </div>
+        <button class="btn btn-primary" id="volverSeleccion" @onclick="ModificarModelos">Seleccionar modelos 3D</button>
+    }
+    else
+    {
+        <EditForm Model="compra" OnValidSubmit="ConfirmarYPagar">
+            <DataAnnotationsValidator />
+
+            @* Errores del formulario (FA 7.1) y de la API *@
+            @if (erroresFormulario.Any())
+            {
+                <div class="alert alert-danger" id="ErroresCompra">
+                    <ul class="mb-0">
+                        @foreach (var error in erroresFormulario)
+                        {
+                            <li>@error</li>
+                        }
+                    </ul>
+                </div>
+            }
+            <ValidationSummary class="text-danger" />
+
+            <div class="row">
+                @* 2. Modelos seleccionados (paso 5 y FA 7.3) *@
+                <div class="col-md-7">
+                    <h5>Modelos 3D seleccionados</h5>
+                    <table class="table table-striped" id="TablaModelosSeleccionados">
+                        <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Categoría</th>
+                                <th>Licencia</th>
+                                <th>Formato</th>
+                                <th>Precio</th>
+                                <th>Licencias</th>
+                                <th>Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var linea in compra.Lineas)
+                            {
+                                <tr>
+                                    <td>@linea.Nombre</td>
+                                    <td>@linea.Categoria</td>
+                                    <td>@linea.Licencia</td>
+                                    <td>@MostrarFormato(linea.Formato)</td>
+                                    <td>@linea.PrecioUnidad.ToString("0.00") €</td>
+                                    <td style="width: 100px;">
+                                        <input type="number" min="1" class="form-control form-control-sm"
+                                               id="cantidadLicencias_@linea.ModeloId"
+                                               @bind="linea.CantidadLicencias" @bind:after="Recalcular" />
+                                    </td>
+                                    <td id="subtotal_@linea.ModeloId">@linea.Subtotal.ToString("0.00") €</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    <p><strong>Precio total:</strong> <span id="PrecioTotal">@compra.PrecioTotal.ToString("0.00") €</span></p>
+
+                    @* FA 7.2: volver a la selección sin perder los datos *@
+                    <button type="button" class="btn btn-outline-secondary" id="modificarModelos" @onclick="ModificarModelos">
+                        Modificar modelos 3D
+                    </button>
+                </div>
+
+                @* 3. Datos del cliente (paso 5) *@
+                <div class="col-md-5">
+                    <h5>Datos de la compra</h5>
+
+                    <div class="form-floating mb-3">
+                        <InputText @bind-Value="compra.NombreCliente" class="form-control" id="NombreCliente" placeholder="Nombre" />
+                        <label for="NombreCliente">Nombre</label>
+                        <ValidationMessage For="() => compra.NombreCliente" />
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <InputText @bind-Value="compra.ApellidosCliente" class="form-control" id="ApellidosCliente" placeholder="Apellidos" />
+                        <label for="ApellidosCliente">Apellidos</label>
+                        <ValidationMessage For="() => compra.ApellidosCliente" />
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <InputText @bind-Value="compra.CorreoElectronico" class="form-control" id="CorreoElectronico" placeholder="Correo" readonly />
+                        <label for="CorreoElectronico">Correo electrónico</label>
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <InputText @bind-Value="compra.DireccionFacturacion" class="form-control" id="DireccionFacturacion" placeholder="Dirección" />
+                        <label for="DireccionFacturacion">Dirección de facturación</label>
+                        <ValidationMessage For="() => compra.DireccionFacturacion" />
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <InputSelect @bind-Value="compra.MetodoPago" class="form-select" id="MetodoPago">
+                            <option value="@MetodoPago.TarjetaCredito">Tarjeta de crédito</option>
+                            <option value="@MetodoPago.PayPal">PayPal</option>
+                        </InputSelect>
+                        <label for="MetodoPago">Método de pago</label>
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <InputTextArea @bind-Value="compra.Descripcion" class="form-control" id="Descripcion"
+                                       placeholder="Descripción" style="height: 100px;" />
+                        <label for="Descripcion">Descripción (opcional)</label>
+                        <ValidationMessage For="() => compra.Descripcion" />
+                    </div>
+
+                    @* 4. Acción (paso 6) *@
+                    <button type="submit" class="btn btn-success w-100" id="confirmarYPagar" disabled="@procesando">
+                        Confirmar y pagar
+                    </button>
+                </div>
+            </div>
+        </EditForm>
+    }
+</div>
+
+@code {
+    private CompraModelo3DDetalleDTO compra => compraState.Compra;
+    private List<string> erroresFormulario = new List<string>();
+    private bool procesando = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // El correo es el del cliente que ha iniciado sesión (precondición del caso de uso)
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        compra.CorreoElectronico = authState.User.Identity?.Name ?? string.Empty;
+
+        // Solo se permite tarjeta de crédito o PayPal
+        if (compra.MetodoPago == MetodoPago.Bizum)
+            compra.MetodoPago = MetodoPago.TarjetaCredito;
+
+        compraState.ComputeTotalPrice();
+    }
+
+    private void Recalcular()
+    {
+        compraState.ComputeTotalPrice();
+    }
+
+    private void ModificarModelos()
+    {
+        Navigation.NavigateTo("/comprarmodelos3d/seleccionarmodelos3d");
+    }
+
+    private async Task ConfirmarYPagar()
+    {
+        erroresFormulario.Clear();
+
+        // FA 7.1: los datos obligatorios no pueden estar vacíos
+        if (string.IsNullOrWhiteSpace(compra.NombreCliente))
+            erroresFormulario.Add("Error! El nombre es obligatorio.");
+        if (string.IsNullOrWhiteSpace(compra.ApellidosCliente))
+            erroresFormulario.Add("Error! Los apellidos son obligatorios.");
+        if (string.IsNullOrWhiteSpace(compra.DireccionFacturacion))
+            erroresFormulario.Add("Error! La dirección de facturación es obligatoria.");
+
+        if (erroresFormulario.Any())
+            return;
+
+        procesando = true;
+        try
+        {
+            var compraCreada = await API.CreateCompraModelo3DAsync(compra);
+            compraState.ClearCompra();
+            Navigation.NavigateTo($"/comprarmodelos3d/detallecompramodelos3d?CompraId={compraCreada.Id}");
+        }
+        catch (ApiException<ValidationProblemDetails> ex)
+        {
+            // Errores de validación devueltos por la API (400)
+            foreach (var campo in ex.Result.Errors)
+                foreach (var mensaje in campo.Value)
+                    erroresFormulario.Add(mensaje);
+        }
+        catch (Exception)
+        {
+            erroresFormulario.Add("Error! No se ha podido realizar la compra. Inténtalo más tarde.");
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+
+    private string MostrarFormato(FormatoModelo3D formato)
+    {
+        return formato == FormatoModelo3D.TresMF ? "3MF" : formato.ToString();
+    }
+}
