@@ -38,7 +38,6 @@ namespace AppForSEII.UIT.EncargarImpresion
 
             wait.Until(d => !d.Url.Contains("Account/Login", StringComparison.OrdinalIgnoreCase));
 
-            // Navegamos directamente o haciendo clic cuando el menú ya haya terminado de renderizar
             By enlaceMenu = By.Id("CreateEncargoNavLink");
             wait.Until(d =>
             {
@@ -53,9 +52,22 @@ namespace AppForSEII.UIT.EncargarImpresion
             });
 
             wait.Until(d => d.Url.Contains("encargo/selectpiezas3d", StringComparison.OrdinalIgnoreCase));
+
+            // Si en el arranque en frío la navegación mejorada no montó el formulario, forzamos carga limpia
+            var shortWait = new WebDriverWait(_driver, TimeSpan.FromSeconds(8));
+            shortWait.IgnoreExceptionTypes(typeof(StaleElementReferenceException), typeof(NoSuchElementException));
+            try
+            {
+                shortWait.Until(d => d.FindElement(By.Id("inputNombre")).Displayed);
+            }
+            catch (WebDriverTimeoutException)
+            {
+                _output.WriteLine($"Reintentando carga de SelectPiezas3D. URL actual: {_driver.Url}");
+                _driver.Navigate().GoToUrl(_URI + "encargo/selectpiezas3d");
+            }
+
             _selectPO.EsperarPagina();
         }
-
         private void IrACreateCon(params string[] piezas)
         {
             foreach (var pieza in piezas)
