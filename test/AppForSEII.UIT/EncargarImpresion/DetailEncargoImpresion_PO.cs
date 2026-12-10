@@ -43,8 +43,14 @@ namespace AppForSEII.UIT.EncargarImpresion
 
         public bool CheckError(string mensajeEsperado)
         {
-            WaitForBeingVisible(_errorsShown);
-            return _driver.FindElement(_errorsShown).Text.Contains(mensajeEsperado);
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(15));
+            wait.IgnoreExceptionTypes(typeof(StaleElementReferenceException), typeof(NoSuchElementException));
+
+            return wait.Until(d =>
+            {
+                var el = d.FindElement(_errorsShown);
+                return el.Displayed && el.Text.Contains(mensajeEsperado);
+            });
         }
 
         public void PulsarRealizarOtroEncargo()
