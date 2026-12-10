@@ -1,0 +1,221 @@
+@page "/reservar/crearreserva"
+@rendermode InteractiveServer
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inject IAppForSEIIAPIClient API
+@inject ReservaImpresoraStateContainer reservaState
+@inject NavigationManager Navigation
+@inject ILogger<CrearReserva> Logger
+
+<PageTitle>Confirmar reserva de impresoras 3D</PageTitle>
+
+<div class="container">
+    <h3 class="mb-3">Confirmar reserva de impresoras 3D</h3>
+
+    @if (!reserva.Lineas.Any())
+    {
+        @* FA 5: no se puede reservar sin impresoras seleccionadas *@
+        <div class="alert alert-warning" id="CarritoVacio">
+            No has seleccionado ninguna impresora 3D.
+        </div>
+        <button class="btn btn-primary" id="seleccionarImpresoras" @onclick="ModificarImpresoras">
+            Seleccionar impresoras 3D
+        </button>
+    }
+    else
+    {
+        <EditForm Model="reserva" OnValidSubmit="ConfirmarReserva" novalidate>
+            <DataAnnotationsValidator />
+
+            @* FA 7.1 y errores devueltos por la API *@
+            @if (erroresReserva.Any())
+            {
+                <div class="alert alert-danger" id="ErroresReserva">
+                    <ul class="mb-0">
+                        @foreach (var error in erroresReserva)
+                        {
+                            <li>@error</li>
+                        }
+                    </ul>
+                </div>
+            }
+            <ValidationSummary class="text-danger" />
+
+            <div class="row">
+                @* Paso 5 y FA 7.3: impresoras seleccionadas y tiempo de reserva *@
+                <div class="col-md-7">
+                    <h5>Impresoras 3D seleccionadas</h5>
+                    <div class="table-responsive">
+                        <table class="table table-striped" id="TablaImpresorasSeleccionadas">
+                            <thead>
+                                <tr>
+                                    <th>Nombre</th>
+                                    <th>Modelo</th>
+                                    <th>Tipo</th>
+                                    <th>Descripción</th>
+                                    <th>Precio Kilovatio/hora</th>
+                                    <th>Precio de reserva</th>
+                                    <th>Tiempo de reserva</th>
+                                    <th>Subtotal</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var linea in reserva.Lineas)
+                                {
+                                    <tr id="LineaReserva_@linea.ImpresoraId">
+                                        <td>@linea.Nombre</td>
+                                        <td>@linea.Modelo</td>
+                                        <td>@linea.Tipo</td>
+                                        <td>@linea.Descripcion</td>
+                                        <td>@linea.PrecioKilovatioHora.ToString("0.00") €</td>
+                                        <td>@linea.PrecioReserva.ToString("0.00") €</td>
+                                        <td style="width: 150px;">
+                                            <select class="form-select form-select-sm"
+                                                    id="tiempoReserva_@linea.ImpresoraId"
+                                                    value="@linea.TiempoReserva"
+                                                    @onchange="e => CambiarTiempo(linea, e.Value?.ToString())">
+                                                @foreach (var tiempo in Enum.GetValues<TiempoReserva>())
+                                                {
+                                                    <option value="@tiempo">@MostrarTiempo(tiempo)</option>
+                                                }
+                                            </select>
+                                        </td>
+                                        <td id="subtotal_@linea.ImpresoraId">@linea.PrecioSubtotal.ToString("0.00") €</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <p><strong>Precio total:</strong> <span id="PrecioTotal">@reserva.PrecioTotal.ToString("0.00") €</span></p>
+
+                    @* FA 7.2: volver a la selección sin perder los datos ya introducidos *@
+                    <button type="button" class="btn btn-outline-secondary" id="modificarImpresoras" @onclick="ModificarImpresoras">
+                        Modificar impresoras 3D
+                    </button>
+                </div>
+
+                @* Paso 5: datos obligatorios de la reserva *@
+                <div class="col-md-5">
+                    <h5>Datos de la reserva</h5>
+
+                    <div class="form-floating mb-3">
+                        <InputText @bind-Value="reserva.NombreCliente" class="form-control" id="NombreCliente" placeholder="Nombre" />
+                        <label for="NombreCliente">Nombre</label>
+                        <ValidationMessage For="() => reserva.NombreCliente" />
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <InputText @bind-Value="reserva.ApellidosCliente" class="form-control" id="ApellidosCliente" placeholder="Apellidos" />
+                        <label for="ApellidosCliente">Apellidos</label>
+                        <ValidationMessage For="() => reserva.ApellidosCliente" />
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <InputText @bind-Value="reserva.DireccionFacturacion" class="form-control" id="DireccionFacturacion" placeholder="Dirección de facturación" />
+                        <label for="DireccionFacturacion">Dirección de facturación</label>
+                        <ValidationMessage For="() => reserva.DireccionFacturacion" />
+                    </div>
+
+                    <div class="form-floating mb-3">
+                        <InputSelect @bind-Value="reserva.MetodoPago" class="form-select" id="MetodoPago">
+                            <option value="@MetodoPago.TarjetaCredito">Tarjeta de crédito</option>
+                            <option value="@MetodoPago.PayPal">PayPal</option>
+                            <option value="@MetodoPago.Bizum">Bizum</option>
+                        </InputSelect>
+                        <label for="MetodoPago">Método de pago</label>
+                    </div>
+
+                    @* Paso 6: crear la reserva *@
+                    <button type="submit" class="btn btn-success w-100" id="confirmarReserva" disabled="@procesando">
+                        Confirmar reserva
+                    </button>
+                </div>
+            </div>
+        </EditForm>
+    }
+</div>
+
+@code {
+    private ReservaImpresoraDetalleDTO reserva => reservaState.Reserva;
+    private readonly List<string> erroresReserva = new();
+    private bool procesando;
+
+    protected override void OnInitialized()
+    {
+        reservaState.ComputeTotalPrice();
+    }
+
+    private void CambiarTiempo(LineaReservaImpresoraDTO linea, string? valor)
+    {
+        if (Enum.TryParse<TiempoReserva>(valor, out var tiempo))
+        {
+            reservaState.UpdateTiempoReserva(linea, tiempo);
+        }
+    }
+
+    private void ModificarImpresoras()
+    {
+        Navigation.NavigateTo("/reservar/seleccionarimpresoras");
+    }
+
+    private async Task ConfirmarReserva()
+    {
+        erroresReserva.Clear();
+
+        // FA 7.1: los datos obligatorios no pueden estar vacíos
+        if (string.IsNullOrWhiteSpace(reserva.NombreCliente))
+            erroresReserva.Add("Error! El nombre es obligatorio.");
+        if (string.IsNullOrWhiteSpace(reserva.ApellidosCliente))
+            erroresReserva.Add("Error! Los apellidos son obligatorios.");
+        if (string.IsNullOrWhiteSpace(reserva.DireccionFacturacion))
+            erroresReserva.Add("Error! La dirección de facturación es obligatoria.");
+        if (!reserva.Lineas.Any())
+            erroresReserva.Add("Error! Debes incluir al menos una impresora para reservar.");
+
+        if (erroresReserva.Any())
+            return;
+
+        procesando = true;
+        try
+        {
+            var reservaCreada = await API.CreateReservaImpresora3DAsync(reserva);
+            reservaState.ClearReserva();
+            Navigation.NavigateTo($"/reservar/detallereserva?ReservaID={reservaCreada.Id}");
+        }
+        catch (ApiException<ValidationProblemDetails> ex)
+        {
+            // Errores de validación devueltos por la API (400)
+            foreach (var campo in ex.Result.Errors)
+                foreach (var mensaje in campo.Value)
+                    erroresReserva.Add(mensaje);
+        }
+        catch (ApiException ex)
+        {
+            Logger.LogError($"{DateTime.Now} Error al crear la reserva ({ex.StatusCode}): {ex.Message}");
+            erroresReserva.Add("Error al crear la reserva. Revisa los datos introducidos.");
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError($"{DateTime.Now} Error inesperado al crear la reserva: {ex.Message}");
+            erroresReserva.Add("No se ha podido conectar con el servidor para crear la reserva.");
+        }
+        finally
+        {
+            procesando = false;
+        }
+    }
+
+    private static string MostrarTiempo(TiempoReserva tiempo) => tiempo switch
+    {
+        TiempoReserva.UnaHora => "1 hora",
+        TiempoReserva.DosHoras => "2 horas",
+        TiempoReserva.TresHoras => "3 horas",
+        TiempoReserva.CuatroHoras => "4 horas",
+        TiempoReserva.CincoHoras => "5 horas",
+        TiempoReserva.UnDia => "1 día",
+        TiempoReserva.DosDias => "2 días",
+        _ => tiempo.ToString()
+    };
+}
