@@ -1,0 +1,242 @@
+@page "/reservar/seleccionarimpresoras"
+@rendermode InteractiveServer
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inject IAppForSEIIAPIClient API
+@inject ReservaImpresoraStateContainer reservaState
+@inject NavigationManager Navigation
+@inject ILogger<SeleccionarImpresoras> Logger
+
+<PageTitle>Reservar impresoras 3D</PageTitle>
+
+<div class="container-fluid">
+    <h3 class="mb-3">Seleccionar impresoras 3D para reservar</h3>
+
+    @if (errorMessage != null)
+    {
+        <div class="alert alert-danger" id="ErrorAPI">@errorMessage</div>
+    }
+
+    @* Filtros por Nombre y Tipo (FA 2.2) *@
+    <div class="row mb-3">
+        <div class="col-md-5">
+            <div class="form-floating">
+                <input type="text" class="form-control" id="filtroNombre" placeholder="Nombre"
+                       @bind="nombreFiltro" />
+                <label for="filtroNombre">Nombre</label>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="form-floating">
+                <select class="form-select" id="filtroTipo" @bind="tipoFiltro">
+                    <option value="">Todos</option>
+                    @foreach (var tipo in Enum.GetValues<TipoImpresora>())
+                    {
+                        <option value="@tipo">@tipo</option>
+                    }
+                </select>
+                <label for="filtroTipo">Tipo</label>
+            </div>
+        </div>
+        <div class="col-md-3 d-flex align-items-center">
+            <button class="btn btn-primary w-100" id="buscarImpresoras" @onclick="BuscarImpresoras">
+                Buscar
+            </button>
+        </div>
+    </div>
+
+    <div class="row">
+        @* Lista de impresoras disponibles (paso 2) *@
+        <div class="col-md-8">
+            @if (impresoras == null)
+            {
+                <p>Cargando impresoras...</p>
+            }
+            else if (!impresoras.Any())
+            {
+                @* FA 2.1: notificar si no hay impresoras disponibles *@
+                <div class="alert alert-warning" id="NoHayImpresoras">
+                    No hay impresoras disponibles con los criterios seleccionados.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover" id="TablaImpresoras">
+                        <thead>
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Modelo</th>
+                                <th>Tipo</th>
+                                <th>Descripción</th>
+                                <th>Precio Kilovatio/hora</th>
+                                <th>Precio de reserva</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var impresora in impresoras)
+                            {
+                                var yaSeleccionada = reservaState.Reserva.Lineas.Any(l => l.ImpresoraId == impresora.Id);
+                                <tr id="ImpresoraData_@impresora.Id">
+                                    <td>@impresora.Nombre</td>
+                                    <td>@impresora.Modelo</td>
+                                    <td>@impresora.Tipo</td>
+                                    <td>@impresora.Descripcion</td>
+                                    <td>@impresora.PrecioKilovatioHora.ToString("0.00") €</td>
+                                    <td>@impresora.PrecioReserva.ToString("0.00") €</td>
+                                    <td>
+                                        <button class="btn btn-outline-primary btn-sm"
+                                                id="anadirImpresora_@impresora.Id"
+                                                disabled="@yaSeleccionada"
+                                                @onclick="() => AnadirImpresora(impresora)">
+                                            @(yaSeleccionada ? "Añadida" : "Añadir")
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+
+        @* Carrito de reserva (paso 3 y FA 7.3) *@
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Carrito de reserva</h5>
+
+                    @if (!reservaState.Reserva.Lineas.Any())
+                    {
+                        <p id="CarritoVacio">El carrito está vacío.</p>
+                    }
+                    else
+                    {
+                        <ul class="list-group mb-3" id="CarritoImpresoras">
+                            @foreach (var linea in reservaState.Reserva.Lineas.ToList())
+                            {
+                                <li class="list-group-item" id="LineaReserva_@linea.ImpresoraId">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span>
+                                            <strong>@linea.Nombre</strong> (@linea.Modelo)
+                                        </span>
+                                        <button class="btn btn-outline-danger btn-sm"
+                                                id="quitarImpresora_@linea.ImpresoraId"
+                                                @onclick="() => QuitarImpresora(linea)">
+                                            Quitar
+                                        </button>
+                                    </div>
+                                    <div class="row g-2 align-items-center">
+                                        <div class="col-7">
+                                            <label class="form-label mb-0" for="tiempoReserva_@linea.ImpresoraId">
+                                                Tiempo de reserva
+                                            </label>
+                                            <select class="form-select form-select-sm"
+                                                    id="tiempoReserva_@linea.ImpresoraId"
+                                                    value="@linea.TiempoReserva"
+                                                    @onchange="e => CambiarTiempo(linea, e.Value?.ToString())">
+                                                @foreach (var tiempo in Enum.GetValues<TiempoReserva>())
+                                                {
+                                                    <option value="@tiempo">@MostrarTiempo(tiempo)</option>
+                                                }
+                                            </select>
+                                        </div>
+                                        <div class="col-5 text-end">
+                                            <span class="text-muted small">Subtotal</span><br />
+                                            <span id="subtotal_@linea.ImpresoraId">
+                                                @linea.PrecioSubtotal.ToString("0.00") €
+                                            </span>
+                                        </div>
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                    }
+
+                    <p class="mb-3">
+                        <strong>Precio total:</strong>
+                        <span id="PrecioTotal">@reservaState.Reserva.PrecioTotal.ToString("0.00") €</span>
+                    </p>
+
+                    @* FA 5: no se puede continuar si no hay ninguna impresora seleccionada *@
+                    <button class="btn btn-success w-100"
+                            id="reservarImpresoras"
+                            disabled="@(!reservaState.Reserva.Lineas.Any())"
+                            @onclick="ReservarImpresoras">
+                        Reservar impresoras
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private ICollection<ImpresoraParaReservaDTO>? impresoras;
+    private string? nombreFiltro;
+    private string tipoFiltro = string.Empty;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await BuscarImpresoras();
+    }
+
+    private async Task BuscarImpresoras()
+    {
+        errorMessage = null;
+        try
+        {
+            TipoImpresora? tipo = Enum.TryParse<TipoImpresora>(tipoFiltro, out var tipoSeleccionado)
+                ? tipoSeleccionado
+                : null;
+
+            impresoras = await API.GetImpresorasParaReservaAsync(
+                string.IsNullOrWhiteSpace(nombreFiltro) ? null : nombreFiltro,
+                tipo);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError($"{DateTime.Now} Error al obtener las impresoras para reservar: {ex.Message}");
+            errorMessage = "Error! No se han podido cargar las impresoras. Inténtalo más tarde.";
+            impresoras = new List<ImpresoraParaReservaDTO>();
+        }
+    }
+
+    private void AnadirImpresora(ImpresoraParaReservaDTO impresora)
+    {
+        reservaState.AddImpresoraToReserva(impresora);
+    }
+
+    private void QuitarImpresora(LineaReservaImpresoraDTO linea)
+    {
+        reservaState.RemoveLineaFromReserva(linea);
+    }
+
+    private void CambiarTiempo(LineaReservaImpresoraDTO linea, string? valor)
+    {
+        if (Enum.TryParse<TiempoReserva>(valor, out var tiempo))
+        {
+            reservaState.UpdateTiempoReserva(linea, tiempo);
+        }
+    }
+
+    private void ReservarImpresoras()
+    {
+        Navigation.NavigateTo("/reservar/crearreserva");
+    }
+
+    private static string MostrarTiempo(TiempoReserva tiempo) => tiempo switch
+    {
+        TiempoReserva.UnaHora => "1 hora",
+        TiempoReserva.DosHoras => "2 horas",
+        TiempoReserva.TresHoras => "3 horas",
+        TiempoReserva.CuatroHoras => "4 horas",
+        TiempoReserva.CincoHoras => "5 horas",
+        TiempoReserva.UnDia => "1 día",
+        TiempoReserva.DosDias => "2 días",
+        _ => tiempo.ToString()
+    };
+}
