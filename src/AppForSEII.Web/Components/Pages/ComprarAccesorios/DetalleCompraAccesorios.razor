@@ -1,0 +1,116 @@
+@page "/compraraccesorios/detallecompra"
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@inject IAppForSEIIAPIClient API
+@inject NavigationManager Navigation
+
+<PageTitle>Detalle de la compra de accesorios</PageTitle>
+
+<div class="container">
+    @* 1. Cabecera *@
+    <h3 class="mb-3">Detalle de la compra de accesorios</h3>
+
+    @if (errorMessage != null)
+    {
+        <div class="alert alert-danger" id="ErrorCompra">@errorMessage</div>
+    }
+    else if (compra == null)
+    {
+        <p>Cargando...</p>
+    }
+    else
+    {
+        <div class="alert alert-success" id="CompraRealizada">
+            Compra realizada correctamente.
+        </div>
+
+        @* 2. Datos del cliente y de la compra (paso 7) *@
+        <div class="card mb-3">
+            <div class="card-body">
+                <h5 class="card-title">Datos de la compra</h5>
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Cliente</dt>
+                    <dd class="col-sm-8" id="NombreApellidos">@compra.NombreCliente @compra.ApellidosCliente</dd>
+
+                    <dt class="col-sm-4">Dirección de envío</dt>
+                    <dd class="col-sm-8" id="DireccionEnvio">@compra.DireccionEnvio</dd>
+
+                    <dt class="col-sm-4">Número de teléfono</dt>
+                    <dd class="col-sm-8" id="NumeroTelefono">@compra.NumeroTelefono</dd>
+
+                    <dt class="col-sm-4">Fecha de compra</dt>
+                    <dd class="col-sm-8" id="FechaCompra">@compra.FechaCompra.ToString("dd/MM/yyyy HH:mm")</dd>
+
+                    <dt class="col-sm-4">Método de pago</dt>
+                    <dd class="col-sm-8" id="MetodoPago">@AccesoriosFormato.NombreMetodoPago(compra.MetodoPago)</dd>
+
+                    <dt class="col-sm-4">Precio total</dt>
+                    <dd class="col-sm-8" id="PrecioTotal"><strong>@AccesoriosFormato.FormatoPrecio(compra.PrecioTotal)</strong></dd>
+                </dl>
+            </div>
+        </div>
+
+        @* 3. Accesorios comprados (paso 7) *@
+        <h5>Accesorios comprados</h5>
+        <table class="table table-striped" id="TablaAccesoriosComprados">
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Categoría</th>
+                    <th>Compatibilidad</th>
+                    <th>Cantidad</th>
+                    <th>Precio</th>
+                    <th>Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var linea in compra.Lineas)
+                {
+                    <tr>
+                        <td>@linea.Nombre</td>
+                        <td>@AccesoriosFormato.NombreCategoria(linea.Categoria)</td>
+                        <td>@linea.Compatibilidad</td>
+                        <td>@linea.Cantidad</td>
+                        <td>@AccesoriosFormato.FormatoPrecio(linea.PrecioUnidad)</td>
+                        <td>@AccesoriosFormato.FormatoPrecio(linea.Subtotal)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        @* 4. Acción *@
+        <button class="btn btn-primary" id="volverSeleccion" @onclick="VolverASeleccion">
+            Volver a comprar accesorios
+        </button>
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery]
+    public int CompraId { get; set; }
+
+    private CompraAccesoriosDetalleDTO? compra;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            compra = await API.GetCompraAccesoriosAsync(CompraId);
+        }
+        catch (ApiException ex) when (ex.StatusCode == 404)
+        {
+            errorMessage = $"Error! No existe ninguna compra de accesorios con id {CompraId}.";
+        }
+        catch (Exception)
+        {
+            errorMessage = "Error! No se ha podido cargar la compra. Inténtalo más tarde.";
+        }
+    }
+
+    private void VolverASeleccion()
+    {
+        Navigation.NavigateTo("/compraraccesorios/seleccionaraccesorios");
+    }
+}
