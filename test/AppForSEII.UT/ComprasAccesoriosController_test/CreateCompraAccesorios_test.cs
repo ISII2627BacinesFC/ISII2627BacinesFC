@@ -123,5 +123,31 @@ namespace AppForSEII.UT.ComprasAccesoriosController_test
             var compraDetalleActual = Assert.IsType<CompraAccesoriosDetalleDTO>(createdResult.Value);
             Assert.Equal(expectedCompraDetalle, compraDetalleActual);
         }
+
+        [Fact]
+        [Trait("LevelTesting", "Unit Testing")]
+        public async Task CreateCompraAccesorios_Conflict_test()
+        {
+            // Arrange
+            var mock = new Mock<ILogger<ComprasAccesoriosController>>();
+            ILogger<ComprasAccesoriosController> logger = mock.Object;
+            var controller = new ComprasAccesoriosController(_context, logger);
+
+            // Sin nombre del cliente: pasa las validaciones del controlador, pero la base de datos
+            // no lo admite (columna obligatoria), así que SaveChangesAsync falla y se devuelve 409
+            var compraDTO = new CompraAccesoriosParaCrearDTO(_userName, null!, _apellidos,
+                _direccionEnvio, _telefono, MetodoPago.TarjetaCredito,
+                new List<LineaCompraAccesorioDTO>() {
+                    new LineaCompraAccesorioDTO(1, _boquillaNombre, CategoriaAccesorio.Boquillas, _boquillaCompatibilidad, 1, 5.99m)
+                });
+
+            // Act
+            var result = await controller.CreateCompraAccesorios(compraDTO);
+
+            // Assert
+            var conflictResult = Assert.IsType<ConflictObjectResult>(result);
+            var errorActual = Assert.IsType<string>(conflictResult.Value);
+            Assert.StartsWith("Error! Ha habido un problema al guardar la compra", errorActual);
+        }
     }
 }
