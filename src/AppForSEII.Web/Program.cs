@@ -82,6 +82,7 @@ builder.Services.AddScoped<IAppForSEIIAPIClient>(sp => new AppForSEIIAPIClient(U
 builder.Services.AddScoped<EncargoImpresionStateContainer>();
 builder.Services.AddScoped<CompraModelo3DStateContainer>();
 builder.Services.AddScoped<ReservaImpresoraStateContainer>();
+builder.Services.AddScoped<CompraAccesoriosStateContainer>();
 
 var app = builder.Build();
 
