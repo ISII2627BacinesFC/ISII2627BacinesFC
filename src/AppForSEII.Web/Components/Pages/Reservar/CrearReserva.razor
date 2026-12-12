@@ -26,8 +26,6 @@
     else
     {
         <EditForm Model="reserva" OnValidSubmit="ConfirmarReserva" novalidate>
-            <DataAnnotationsValidator />
-
             @* FA 7.1 y errores devueltos por la API *@
             @if (erroresReserva.Any())
             {
@@ -40,7 +38,6 @@
                     </ul>
                 </div>
             }
-            <ValidationSummary class="text-danger" />
 
             <div class="row">
                 @* Paso 5 y FA 7.3: impresoras seleccionadas y tiempo de reserva *@
@@ -103,19 +100,16 @@
                     <div class="form-floating mb-3">
                         <InputText @bind-Value="reserva.NombreCliente" class="form-control" id="NombreCliente" placeholder="Nombre" />
                         <label for="NombreCliente">Nombre</label>
-                        <ValidationMessage For="() => reserva.NombreCliente" />
                     </div>
 
                     <div class="form-floating mb-3">
                         <InputText @bind-Value="reserva.ApellidosCliente" class="form-control" id="ApellidosCliente" placeholder="Apellidos" />
                         <label for="ApellidosCliente">Apellidos</label>
-                        <ValidationMessage For="() => reserva.ApellidosCliente" />
                     </div>
 
                     <div class="form-floating mb-3">
                         <InputText @bind-Value="reserva.DireccionFacturacion" class="form-control" id="DireccionFacturacion" placeholder="Dirección de facturación" />
                         <label for="DireccionFacturacion">Dirección de facturación</label>
-                        <ValidationMessage For="() => reserva.DireccionFacturacion" />
                     </div>
 
                     <div class="form-floating mb-3">

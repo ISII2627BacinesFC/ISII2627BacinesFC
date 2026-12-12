@@ -254,8 +254,8 @@ namespace AppForSEII.UIT.ReservarImpresoras
         // ---------- Esc-6: Datos obligatorios sin rellenar (FB + FA 7.1) ----------
 
         [Theory]
-        [InlineData("UCRI_8", "", "Jackson", Direccion, "The NombreCliente field is required.")]
-        [InlineData("UCRI_9", "Peter", "", Direccion, "The ApellidosCliente field is required.")]
+        [InlineData("UCRI_8", "", "Jackson", Direccion, "Error! El nombre es obligatorio")]
+        [InlineData("UCRI_9", "Peter", "", Direccion, "Error! Los apellidos son obligatorios")]
         [InlineData("UCRI_10", "Peter", "Jackson", "", "Error! La dirección de facturación es obligatoria")]
         [Trait("LevelTesting", "Funcional Testing")]
         public void UCRI_8_9_10_DatosObligatoriosSinRellenar(string idCaso, string nombre, string apellidos, string direccion, string errorEsperado)

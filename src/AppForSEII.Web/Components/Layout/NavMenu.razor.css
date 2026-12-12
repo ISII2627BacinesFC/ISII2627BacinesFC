@@ -89,6 +89,9 @@
         align-items: center;
         line-height: 3rem;
         width: 100%;
+        white-space: nowrap;
+        padding-left: 0.5rem;
+        padding-right: 0.5rem;
     }
 
 .nav-item ::deep a.active {
