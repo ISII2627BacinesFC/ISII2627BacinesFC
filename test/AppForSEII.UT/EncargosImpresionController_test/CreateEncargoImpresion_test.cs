@@ -267,6 +267,8 @@ namespace AppForSEII.UT.EncargosImpresionController_test
                 }
             );
 
+            
+
             // Act
             var result = await controller.CreateEncargoImpresion(dto);
 
@@ -275,5 +277,81 @@ namespace AppForSEII.UT.EncargosImpresionController_test
             Assert.Equal("¡Error! El teléfono debe tener 9 dígitos.", badRequest.Value);
 
         }
+
+        // Autoria examen Sprint2 recuperación ------------------------
+        [Fact]
+        [Trait("LevelTesting", "Unit Testing")]
+        public async Task Nombre_Correo_Contiene_Caracter_No_Valido()
+        {
+            // Arrange
+            var mock = new Mock<ILogger<EncargosImpresionController>>();
+            var controller = new EncargosImpresionController(_context, mock.Object);
+
+            var pieza = _context.Piezas3D.First();
+            var material = _context.Materiales.First(m => m.Nombre == "PLA Blanco");
+
+            var dto = new EncargoImpresionCreateDTO(
+                "Ricky@",
+                "Bobby",
+                "Campus Universitario s/n, Albacete",
+                "600123456",
+                "MetodoInexistente",
+                "Pago inválido",
+                new List<LineaEncargoImpresionCreateDTO>
+                {
+                    new LineaEncargoImpresionCreateDTO(pieza.Id, material.ID, 1)
+                }
+            );
+
+            // Act
+            var result = await controller.CreateEncargoImpresion(dto);
+
+            // Assert
+            var badRequest = Assert.IsType<BadRequestObjectResult>(result.Result);
+            Assert.Equal("Método de pago no válido: MetodoInexistente", badRequest.Value);
+        }
+
+        [Fact]
+        [Trait("LevelTesting", "Unit Testing")]
+        public async Task  Nombre_Correo_Contiene_Caracter_Valido()
+        {
+            var mock = new Mock<ILogger<EncargosImpresionController>>();
+            var controller = new EncargosImpresionController(_context, mock.Object);
+
+            var pieza = _context.Piezas3D.First();
+            var material = _context.Materiales.First(m => m.Nombre == "PLA Blanco");
+
+            var dto = new EncargoImpresionCreateDTO(
+                "Ricky",
+                "Bobby",
+                "Campus Universitario s/n, Albacete",
+                "600123456",
+                "TarjetaCredito",
+                "Prueba de encargo exitoso",
+                new List<LineaEncargoImpresionCreateDTO>
+                {
+                    new LineaEncargoImpresionCreateDTO(pieza.Id, material.ID, 2)
+                }
+            );
+
+            int nextEncargoId = _context.EncargosImpresion.Count() + 1;
+            int nextLineaId = _context.LineasEncargo.Count() +1;
+
+            // Fase Act:
+            var result = await controller.CreateEncargoImpresion(dto);
+
+            // Fase Assert;
+            var createdResult = Assert.IsType<CreatedAtActionResult>(result.Result);
+            var actualDTO = Assert.IsType<EncargoImpresionDetalleDTO>(createdResult.Value);
+
+             var expectedLineas = new List<LineaEncargoImpresionDTO>
+            {
+                new LineaEncargoImpresionDTO(nextLineaId, pieza.Nombre, material.Nombre, 2, 2.50m, 5.00m)
+            };
+
+            var expectedEncargoImpresionDTO = new EncargoImpresionDetalleDTO(nextEncargoId, "Ricky", "Bobby", "Campus Universitario s/n, Albacete", "600123456", "Prueba de encargo exitoso", 5.00m, actualDTO.FechaEncargo, "TarjetaCredito", expectedLineas);
+            Assert.Equal(expectedEncargoImpresionDTO, actualDTO);
+        }
+        // -------------------------------------------
     }
 }
