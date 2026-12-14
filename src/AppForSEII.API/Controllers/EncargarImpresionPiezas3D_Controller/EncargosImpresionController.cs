@@ -92,6 +92,11 @@ namespace AppForSEII.API.Controllers.EncargarImpresionPiezas3D_Controller
             {
                 return BadRequest("¡Error! El teléfono debe tener 9 dígitos.");
             }
+            //Prueba autoria Sprint2 recuperacion
+            if (dto.NombreCliente?.Contains("@") == true)
+            {
+                return BadRequest("¡Error! El nombre no puede ser un correo electrónico.");
+            }
 
             var encargo = new EncargoImpresion
             {
