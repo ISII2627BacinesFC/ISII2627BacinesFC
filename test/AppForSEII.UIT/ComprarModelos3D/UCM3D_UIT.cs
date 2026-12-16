@@ -294,5 +294,45 @@ namespace AppForSEII.UIT.ComprarModelos3D
             Assert.True(_detallePO.CheckCompraRealizada());
             Assert.Equal(0, _detallePO.NumeroAvisosLicencia());
         }
+
+                // UCM3D_16 
+        [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
+        public void UCM3D_16_Examen()
+        {
+            // Arrange
+            Precondicion_IniciarSesionYAbrirComprarModelos3D();                 // login con Peter y entrar en Comprar Modelos 3D
+
+            // Act
+            _seleccionarPO.FiltrarModelos("", "Repuestos");                     // filtrar por categoría
+            _seleccionarPO.AnadirModelo("Engranaje de repuesto");               // añadir al carrito
+           
+            _seleccionarPO.FiltrarModelos("Dragón", "");                        // filtrar por nombre
+            _seleccionarPO.AnadirModelo("Dragón articulado");                   // añadir al carrito
+            
+            _seleccionarPO.PulsarComprar();                                     // ir a la compra
+             _comprarPO.PulsarModificar();                                      // ir de nuevo a modificar
+             _seleccionarPO.EsperarPagina();
+
+            _seleccionarPO.QuitarModelo("Engranaje de repuesto");                   // quitar el primero del carrito
+
+            _seleccionarPO.PulsarComprar();                                     // ir a la compra
+
+            _comprarPO.RellenarDatos(Nombre, Apellidos, Direccion, "PayPal", "Para imprimir en clase");   // rellenar todos los campos
+            _comprarPO.PulsarConfirmar();                                       // confirmar y pagar
+
+            // Assert
+            Assert.True(_detallePO.CheckCompraRealizada());                                 // compra realizada
+            Assert.True(_detallePO.CheckDato("NombreApellidos", "Peter Jackson"));          // nombre y apellidos
+            Assert.True(_detallePO.CheckDato("CorreoElectronico", Email));                  // correo del cliente
+            Assert.True(_detallePO.CheckDato("DireccionFacturacion", Direccion));           // dirección
+            Assert.True(_detallePO.CheckDato("MetodoPago", "PayPal"));                      // método de pago
+            Assert.True(_detallePO.CheckDato("Descripcion", "Para imprimir en clase"));     // descripción
+            Assert.True(_detallePO.CheckDato("PrecioTotal", "12,99 €"));                     // total (solo el Engranaje)
+            Assert.True(_detallePO.CheckModelosComprados(new List<string[]> {               // modelos comprados
+                new[] { "Dragón articulado", "Miniaturas", "STL", "Uso personal" }
+            }));
+        }
+
     }
 }
