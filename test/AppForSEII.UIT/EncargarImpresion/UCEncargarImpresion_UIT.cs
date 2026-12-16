@@ -123,7 +123,6 @@ namespace AppForSEII.UIT.EncargarImpresion
 
             //_selectPO.FiltrarPiezas(nombre, categoria);
             _createPO.PulsarConfirmarYGuardar();
-            _createPO.EsperarPagina();
 
             //Volvemos a modificar piezas para eliminar una
             _createPO.PulsarModificarPiezas();
