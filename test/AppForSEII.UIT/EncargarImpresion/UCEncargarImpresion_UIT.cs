@@ -118,7 +118,7 @@ namespace AppForSEII.UIT.EncargarImpresion
             // Act
             _selectPO.FiltrarPiezas("","HerramientasYAccesorios");
             _selectPO.AnadirPieza("Soporte de camara");
-            _selectPO.FiltrarPiezas("Engranaje pequeñó","");
+            _selectPO.FiltrarPiezas("Engranaje pequeño","");
             _selectPO.AnadirPieza("Engranaje pequeño");
 
             //_selectPO.FiltrarPiezas(nombre, categoria);
