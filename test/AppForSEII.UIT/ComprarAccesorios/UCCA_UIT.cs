@@ -311,5 +311,46 @@ namespace AppForSEII.UIT.ComprarAccesorios
             // Assert
             Assert.True(_crearPO.CheckError($"¡Error! No hay stock suficiente del accesorio '{Ventilador}'"));
         }
+
+        [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
+        public void UCCA_ExamenSprint3()
+        {
+            var expectedAccesorios = new List<string[]> {
+                new[] { Boquilla, "Boquillas", "Ender 3, Prusa i3", "2", "5,99 €", "12,98 €" },
+                new[] { Alicates, "Herramientas", "Universal", "1", "8,50 €", "8,50 €" },
+            };
+            Precondicion_IniciarSesionYAbrirComprarAccesorios();
+
+            _seleccionarPO.FiltrarAccesorios("Boquilla", "");
+            _seleccionarPO.AnadirAccesorio(Boquilla, 2);
+            _seleccionarPO.FiltrarAccesorios("", "Herramientas");
+            _seleccionarPO.AnadirAccesorio(Alicates, 1);
+
+            _seleccionarPO.PulsarFinalizarCompra();
+
+            _crearPO.PulsarModificar();
+                        
+            _seleccionarPO.QuitarAccesorio(Alicates);
+
+            _seleccionarPO.PulsarFinalizarCompra();
+            _crearPO.EsperarPagina();
+            _crearPO.RellenarDatos(Nombre, Apellidos, Direccion, Telefono, "Bizum");
+            _crearPO.PulsarConfirmar();  
+
+            Assert.True(_detallePO.CheckCompraRealizada());
+            Assert.True(_detallePO.CheckDato("NombreApellidos", "Peter Jackson"));
+            Assert.True(_detallePO.CheckDato("DireccionEnvio", Direccion));
+            Assert.True(_detallePO.CheckDato("NumeroTelefono", Telefono));
+            Assert.True(_detallePO.CheckDato("MetodoPago", "Bizum"));
+            Assert.True(_detallePO.CheckDato("PrecioTotal", "11,98 €"));
+
+            Assert.True(_detallePO.CheckAccesoriosComprados(new List<string[]> {
+                new[] { Boquilla, "Boquillas", "Ender 3, Prusa i3", "2", "5,99 €", "11,98 €" }
+            }));
+
+        }    
+
+
     }
 }
