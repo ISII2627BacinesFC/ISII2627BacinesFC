@@ -403,5 +403,44 @@ namespace AppForSEII.UIT.ReservarImpresoras
             Assert.True(_driver.Url.Contains("reservar/seleccionarimpresoras"));
             Assert.True(_seleccionarPO.CheckListaImpresoras(new List<string[]> { _filaElegoo, _filaPrusa }));
         }
+
+        [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
+        public void UCRI_18_FlujoExamen()
+        {
+            Precondicion_IniciarSesionYAbrirSeleccionarImpresoras();
+
+            _seleccionarPO.FiltrarImpresoras("", "Resina");
+
+            _seleccionarPO.AnadirImpresora(Elegoo);
+
+            _seleccionarPO.FiltrarImpresoras(Prusa, "");
+
+            _seleccionarPO.AnadirImpresora(Prusa);
+
+            _seleccionarPO.PulsarReservar();
+            _crearPO.EsperarPagina();
+
+            _crearPO.PulsarModificar();
+            _seleccionarPO.EsperarPagina();
+
+            _seleccionarPO.QuitarImpresora(Elegoo);
+
+            IrACrearReservaCon(Prusa);
+            Assert.True(_crearPO.CheckPrecioTotal("15,00 €"));
+
+            CrearReservaYEsperarDetalle(Nombre, Apellidos, Direccion, "Tarjeta de crédito");
+
+            Assert.True(_detallePO.CheckReservaRealizada());
+            Assert.True(_detallePO.CheckDato("NombreApellidos", "Peter Jackson"));
+            Assert.True(_detallePO.CheckDato("DireccionFacturacion", Direccion));
+            Assert.True(_detallePO.CheckFechaReserva());
+            Assert.True(_detallePO.CheckDato("MetodoPago", "Tarjeta de crédito"));
+            Assert.True(_detallePO.CheckDato("PrecioTotal", "15,00 €"));
+            Assert.True(_detallePO.CheckLineasReservadas(new List<string[]> { _filaPrusa}));
+            Assert.True(_detallePO.CheckPrecioTotalTabla("15,00 €"));
+        
+        }
     }
-}
+    }
+
