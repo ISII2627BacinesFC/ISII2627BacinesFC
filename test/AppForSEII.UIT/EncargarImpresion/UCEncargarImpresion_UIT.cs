@@ -87,6 +87,7 @@ namespace AppForSEII.UIT.EncargarImpresion
             IrACreateCon("Engranaje pequeño", "Miniatura de Pegaso");
 
             // Act
+
             _createPO.CambiarCantidad("Engranaje pequeño", 2);
             _createPO.RellenarDatos(Nombre, Apellidos, Direccion, TelefonoValido, "TarjetaCredito", "Impresión urgente");
             _createPO.PulsarConfirmarYGuardar();
@@ -104,6 +105,40 @@ namespace AppForSEII.UIT.EncargarImpresion
                 new[] { "Miniatura de Pegaso", "PLA", "1", $"{4.25:0.00} €", $"{4.25:0.00} €" }
             }));
         }
+
+        // Prueba Sprint3 Autoría:
+        // ----
+        [Fact]
+        [Trait("LevelTesting", "Funcional Testing")]
+        public void sprint3Autoria()
+        {
+            // Arrange
+            Precondicion_IniciarSesionYAbrirSelectPiezas();
+
+            // Act
+            _selectPO.FiltrarPiezas("","HerramientasYAccesorios");
+            _selectPO.AnadirPieza("Soporte de camara");
+            _selectPO.FiltrarPiezas("Engranaje pequeño","");
+            _selectPO.AnadirPieza("Engranaje pequeño");
+
+            //_selectPO.FiltrarPiezas(nombre, categoria);
+            _createPO.PulsarConfirmarYGuardar();
+
+            //Volvemos a modificar piezas para eliminar una
+            _createPO.PulsarModificarPiezas();
+            _selectPO.QuitarPieza("Soporte de camara");
+
+            //Volvemos a confirmar cambios
+            _createPO.PulsarConfirmarYGuardar();
+            _createPO.EsperarPagina();
+
+            // Assert
+             Assert.True(_detailPO.CheckEncargoRealizado());
+             Assert.True(_detailPO.CheckPiezasEncargadas(new List<string[]> {
+                new[] { "Engranaje pequeño", "PETG", "2", $"{2.73:0.00} €", $"{5.46:0.00} €" },
+            }));
+        }
+        //------------------------------------------------------
 
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
@@ -145,11 +180,15 @@ namespace AppForSEII.UIT.EncargarImpresion
             Precondicion_IniciarSesionYAbrirSelectPiezas();
 
             // Act
+            
             _selectPO.FiltrarPiezas(nombre, categoria);
 
             // Assert
             Assert.True(_selectPO.CheckListaPiezas(new List<string[]> { filaEsperada }));
         }
+
+
+
 
         [Fact]
         [Trait("LevelTesting", "Funcional Testing")]
@@ -195,6 +234,7 @@ namespace AppForSEII.UIT.EncargarImpresion
             // Arrange
             Precondicion_IniciarSesionYAbrirSelectPiezas();
             IrACreateCon("Miniatura de Pegaso");
+
 
             // Act
             _createPO.RellenarDatos(nombre, apellidos, direccion, telefono, "TarjetaCredito");
